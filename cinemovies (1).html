@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinemovies</title>
+<style>
+:root{--bg:#14110f;--panel:#1f1a17;--line:#3a312b;--ink:#f3ebe0;--mute:#a89b8c;--gold:#e8b04a;--red:#c8372d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",sans-serif;min-height:100vh}
+h1,h2,h3,.logo{font-family:Georgia,"Times New Roman",serif}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:16px 24px;border-bottom:2px dashed var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-size:28px;font-weight:700;letter-spacing:.5px;margin-right:auto}
+.logo b{color:var(--gold)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:9px 16px;border-radius:4px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--gold)}
+.btn.gold{background:var(--gold);color:#1a130a;border-color:var(--gold);font-weight:700}
+.btn.red{background:var(--red);border-color:var(--red)}
+#search{background:var(--panel);border:1px solid var(--line);padding:9px 12px;border-radius:4px;min-width:200px}
+main{padding:24px;max-width:1200px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.poster{aspect-ratio:2/3;position:relative;display:flex;align-items:center;justify-content:center;font-size:64px;overflow:hidden}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;top:8px;left:8px;background:#000c;padding:3px 8px;border-radius:3px;font-size:13px;color:var(--gold);font-weight:700;z-index:2}
+.info{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.info h3{font-size:17px}
+.meta{color:var(--mute);font-size:13px}
+.desc{font-size:13px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.row{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.row .btn{padding:6px 10px;font-size:13px;flex:1;text-align:center}
+.empty{text-align:center;padding:70px 20px;border:2px dashed var(--line);border-radius:6px}
+.empty h2{margin-bottom:8px}.empty p{color:var(--mute);margin-bottom:18px}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0;width:min(920px,94vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:#000b}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--line)}
+.x{background:none;border:0;font-size:26px;cursor:pointer;color:var(--mute)}
+form{display:grid;grid-template-columns:1fr 230px;gap:20px;padding:20px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:8px 10px;color:var(--ink)}
+input[type=color]{padding:2px;height:38px}
+textarea{min-height:80px;resize:vertical}
+.hint{font-size:11px}.hint a{color:var(--gold)}
+.preview{position:sticky;top:0;align-self:start}
+.preview .tag{font-size:13px;color:var(--mute);margin-bottom:8px}
+.actions{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end}
+.player{padding:16px 20px 20px}
+.player video,.player iframe{width:100%;aspect-ratio:16/9;background:#000;border:0;border-radius:4px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs .btn.on{background:var(--gold);color:#1a130a;border-color:var(--gold)}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+footer{text-align:center;color:var(--mute);padding:30px;font-size:13px}
+@media(max-width:720px){form{grid-template-columns:1fr}.preview{position:static}.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Cine<b>movies</b></div>
+  <input id="search" type="search" placeholder="Search films" aria-label="Search films">
+  <button class="btn gold" id="addBtn">+ Add film</button>
+  <a class="btn" id="contactBtn" href="#">Contact us</a>
+</header>
+
+<main>
+  <div id="library" class="grid"></div>
+  <div id="empty" class="empty" hidden>
+    <h2>Your library is empty</h2>
+    <p>Add your first film with a cloud link for the video and poster.</p>
+    <button class="btn gold" id="addBtn2">+ Add film</button>
+  </div>
+</main>
+<footer>Cinemovies &middot; Contact: +94 74 237 3883</footer>
+
+<!-- Add / Edit dialog -->
+<dialog id="formDlg">
+  <div class="dh"><h2 id="formTitle">Add film</h2><button class="x" data-close aria-label="Close">&times;</button></div>
+  <form id="filmForm">
+    <div class="fields">
+      <label class="full">Film URL (cloud host)
+        <input name="videoUrl" type="url" placeholder="https://pomf.lain.la/f/xxxx.mp4" required>
+        <span class="hint">Upload at <a href="https://pomf.lain.la/" target="_blank" rel="noopener">pomf.lain.la</a>, then paste the direct file link.</span></label>
+      <label class="full">Poster picture URL (cloud host)
+        <input name="posterUrl" type="url" placeholder="https://pomf.lain.la/f/xxxx.jpg">
+        <span class="hint">Optional. The fallback colour and motif show if it fails to load.</span></label>
+      <label class="full">Trailer URL (cloud host or YouTube)
+        <input name="trailerUrl" type="url" placeholder="https://pomf.lain.la/f/xxxx.mp4"></label>
+      <label class="full">Movie name <input name="title" required maxlength="80"></label>
+      <label class="full">Movie description <textarea name="desc" maxlength="600"></textarea></label>
+      <label>Year <input name="year" type="number" min="1888" max="2100" placeholder="2024"></label>
+      <label>Runtime (min) <input name="runtime" type="number" min="1" max="600" placeholder="120"></label>
+      <label>Rating (0–10) <input name="rating" type="number" min="0" max="10" step="0.1" placeholder="7.5"></label>
+      <label>Rating label
+        <select name="ratingLabel"><option>G</option><option>PG</option><option selected>PG-13</option><option>R</option><option>18+</option><option>Not rated</option></select></label>
+      <label>Primary genre
+        <select name="genre"><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option selected>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option>Sci-Fi</option><option>Thriller</option><option>War</option></select></label>
+      <label>Fallback poster colour <input name="color" type="color" value="#7a2e2a"></label>
+      <label class="full">Fallback artwork motif
+        <select name="motif"><option value="🎬">🎬 Clapperboard</option><option value="🚀">🚀 Rocket</option><option value="🌙">🌙 Moon</option><option value="🔥">🔥 Flame</option><option value="👻">👻 Ghost</option><option value="💔">💔 Heart</option><option value="🕵️">🕵️ Detective</option><option value="🦖">🦖 Dino</option><option value="⚔️">⚔️ Swords</option><option value="🌊">🌊 Wave</option><option value="⭐">⭐ Star</option></select></label>
+    </div>
+    <aside class="preview">
+      <div class="tag">Preview</div>
+      <div id="previewCard"></div>
+    </aside>
+    <div class="actions">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn gold" id="saveBtn">Save film</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Player dialog -->
+<dialog id="playDlg">
+  <div class="dh"><h2 id="playTitle"></h2><button class="x" data-close aria-label="Close">&times;</button></div>
+  <div class="player">
+    <div class="tabs"><button class="btn on" id="tabFilm">Film</button><button class="btn" id="tabTrailer">Trailer</button></div>
+    <div id="stage"></div>
+    <p class="note" id="playNote"></p>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  var KEY="cinemovies.library.v1", PHONE="94742373883";
+  var films=[];
+  try{films=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){films=[]}
+  var editId=null, current=null;
+  var $=function(s){return document.querySelector(s)};
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(films))}catch(e){}}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+  // Contact
+  $("#contactBtn").href="https://wa.me/"+PHONE;
+  $("#contactBtn").target="_blank"; $("#contactBtn").rel="noopener";
+  $("#contactBtn").title="+94 74 237 3883";
+
+  function cardHTML(f,withActions){
+    var img=f.posterUrl?'<img src="'+esc(f.posterUrl)+'" alt="" onerror="this.remove()">':"";
+    var meta=[f.year,f.runtime?f.runtime+" min":"",f.genre,f.ratingLabel].filter(Boolean).join(" · ");
+    var badge=(f.rating!==""&&f.rating!=null)?'<span class="badge">★ '+esc(f.rating)+'</span>':"";
+    return '<article class="card"><div class="poster" style="background:linear-gradient(160deg,'+esc(f.color||"#7a2e2a")+',#000)">'+
+      badge+'<span aria-hidden="true">'+esc(f.motif||"🎬")+'</span>'+img+'</div>'+
+      '<div class="info"><h3>'+esc(f.title||"Untitled film")+'</h3><div class="meta">'+esc(meta)+'</div>'+
+      '<p class="desc">'+esc(f.desc)+'</p>'+
+      (withActions?'<div class="row"><button class="btn gold" data-play="'+f.id+'">Play</button><button class="btn" data-edit="'+f.id+'">Edit</button><button class="btn red" data-del="'+f.id+'">Delete</button></div>':"")+
+      '</article>';
+  }
+
+  function render(){
+    var q=$("#search").value.trim().toLowerCase();
+    var list=films.filter(function(f){return !q||(f.title+" "+f.genre+" "+f.year).toLowerCase().indexOf(q)>-1});
+    $("#library").innerHTML=list.map(function(f){return cardHTML(f,true)}).join("");
+    $("#empty").hidden=films.length>0;
+  }
+
+  // Form
+  var form=$("#filmForm");
+  function formData(){
+    var d=new FormData(form), o={};
+    d.forEach(function(v,k){o[k]=String(v).trim()});
+    return o;
+  }
+  function updatePreview(){$("#previewCard").innerHTML=cardHTML(formData(),false)}
+  form.addEventListener("input",updatePreview);
+  form.addEventListener("change",updatePreview);
+
+  function openForm(f){
+    editId=f?f.id:null;
+    form.reset();
+    $("#formTitle").textContent=f?"Edit film":"Add film";
+    $("#saveBtn").textContent=f?"Save changes":"Save film";
+    if(f){Object.keys(f).forEach(function(k){if(form.elements[k])form.elements[k].value=f[k]})}
+    updatePreview();
+    $("#formDlg").showModal();
+  }
+  form.addEventListener("submit",function(e){
+    e.preventDefault();
+    var o=formData();
+    if(editId){films=films.map(function(f){return f.id===editId?Object.assign({},o,{id:editId}):f})}
+    else{o.id="f"+Date.now();films.unshift(o)}
+    save();render();$("#formDlg").close();
+  });
+
+  // Player
+  function isYT(u){return /youtube\.com|youtu\.be/.test(u)}
+  function ytEmbed(u){
+    var m=u.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{6,})/);
+    return m?"https://www.youtube.com/embed/"+m[1]:u;
+  }
+  function show(kind){
+    var url=kind==="film"?current.videoUrl:current.trailerUrl;
+    $("#tabFilm").classList.toggle("on",kind==="film");
+    $("#tabTrailer").classList.toggle("on",kind==="trailer");
+    var st=$("#stage");
+    if(!url){st.innerHTML="";$("#playNote").textContent="No "+kind+" link added for this film.";return}
+    $("#playNote").textContent="If it does not play, check that the link opens the file directly.";
+    if(isYT(url)){st.innerHTML='<iframe src="'+esc(ytEmbed(url))+'" allowfullscreen allow="autoplay; encrypted-media"></iframe>'}
+    else{
+      st.innerHTML='<video controls autoplay playsinline src="'+esc(url)+'" '+(current.posterUrl?'poster="'+esc(current.posterUrl)+'"':"")+'></video>';
+      st.firstChild.addEventListener("error",function(){$("#playNote").textContent="This link could not be played. Use a direct .mp4 or .webm file link."});
+    }
+  }
+  function openPlayer(f){
+    current=f;$("#playTitle").textContent=f.title;
+    $("#playDlg").showModal();show("film");
+  }
+  $("#tabFilm").onclick=function(){show("film")};
+  $("#tabTrailer").onclick=function(){show("trailer")};
+  $("#playDlg").addEventListener("close",function(){$("#stage").innerHTML=""});
+
+  // Events
+  $("#addBtn").onclick=$("#addBtn2").onclick=function(){openForm(null)};
+  $("#search").oninput=render;
+  document.addEventListener("click",function(e){
+    var t=e.target;
+    if(t.hasAttribute&&t.hasAttribute("data-close")){t.closest("dialog").close();return}
+    var id;
+    if((id=t.getAttribute("data-play"))){openPlayer(films.filter(function(f){return f.id===id})[0])}
+    else if((id=t.getAttribute("data-edit"))){openForm(films.filter(function(f){return f.id===id})[0])}
+    else if((id=t.getAttribute("data-del"))){
+      if(t.dataset.sure){films=films.filter(function(f){return f.id!==id});save();render()}
+      else{t.dataset.sure=1;t.textContent="Confirm?";setTimeout(function(){if(t.isConnected){delete t.dataset.sure;t.textContent="Delete"}},3000)}
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
